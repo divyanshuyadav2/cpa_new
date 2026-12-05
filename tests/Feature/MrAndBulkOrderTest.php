@@ -157,17 +157,19 @@ class MrAndBulkOrderTest extends TestCase
 
     // ───────── MR role ─────────
 
-    public function test_mr_sees_only_assigned_active_stores(): void
+    public function test_mr_sees_all_active_stores_with_own_first(): void
     {
         $mr = $this->user('mr');
         $other = $this->user('mr');
-        $mine = $this->user('retailer', ['mr_id' => $mr->id]);
-        $this->user('retailer', ['mr_id' => $other->id]);
-        $this->user('retailer', ['mr_id' => $mr->id, 'is_active' => false]);
+        $theirs = $this->user('retailer', ['mr_id' => $other->id, 'company_name' => 'AAA Theirs']);
+        $mine = $this->user('retailer', ['mr_id' => $mr->id, 'company_name' => 'ZZZ Mine']);
+        $inactive = $this->user('retailer', ['mr_id' => $mr->id, 'is_active' => false]);
         Sanctum::actingAs($mr);
 
-        $res = $this->getJson('/api/mr/stores')->assertOk();
-        $this->assertSame([$mine->id], collect($res->json())->pluck('id')->all());
+        $ids = collect($this->getJson('/api/mr/stores')->assertOk()->json())->pluck('id')->all();
+        $this->assertContains($theirs->id, $ids);
+        $this->assertNotContains($inactive->id, $ids);
+        $this->assertLessThan(array_search($theirs->id, $ids), array_search($mine->id, $ids));
     }
 
     public function test_mr_places_order_for_assigned_store(): void
@@ -197,21 +199,63 @@ class MrAndBulkOrderTest extends TestCase
         $this->assertSame($mr->id, $order->placedBy->id);
     }
 
-    public function test_mr_cannot_order_for_unassigned_store(): void
+    public function test_mr_can_order_for_any_store_not_just_assigned(): void
     {
         $mr = $this->user('mr');
-        $stranger = $this->user('retailer', ['mr_id' => $this->user('mr')->id]);
-        $unassigned = $this->user('retailer');
+        $store = $this->user('retailer', ['mr_id' => $this->user('mr')->id, 'company_name' => 'Other Medicos']);
         $p = $this->product('rx');
         Sanctum::actingAs($mr);
 
-        foreach ([$stranger, $unassigned] as $store) {
+        $res = $this->postJson('/api/mr/orders', [
+            'retailer_id' => $store->id,
+            'cart' => [['id' => $p->id, 'qty' => 1]],
+        ])->assertCreated();
+
+        $order = Order::findOrFail($res->json('order.id'));
+        $this->assertSame($store->id, $order->user_id);
+        $this->assertSame($mr->id, $order->placed_by_id);
+    }
+
+    public function test_mr_can_order_for_a_typed_store_name(): void
+    {
+        $mr = $this->user('mr');
+        $p = $this->product('rx');
+        Sanctum::actingAs($mr);
+
+        $res = $this->postJson('/api/mr/orders', [
+            'store_name' => '  Gupta Medical Hall ',
+            'store_phone' => '9811122233',
+            'cart' => [['id' => $p->id, 'qty' => 1]],
+        ])->assertCreated();
+
+        $order = Order::findOrFail($res->json('order.id'));
+        $this->assertNull($order->user_id);
+        $this->assertSame('Gupta Medical Hall', $order->customer_name);
+        $this->assertSame('9811122233', $order->phone);
+        $this->assertSame($mr->id, $order->placed_by_id);
+    }
+
+    public function test_mr_order_needs_a_store_or_a_name(): void
+    {
+        $p = $this->product('rx');
+        Sanctum::actingAs($this->user('mr'));
+
+        $this->postJson('/api/mr/orders', ['cart' => [['id' => $p->id, 'qty' => 1]]])
+            ->assertStatus(422);
+    }
+
+    public function test_mr_cannot_order_for_unknown_or_inactive_store(): void
+    {
+        $p = $this->product('rx');
+        $inactive = $this->user('retailer', ['is_active' => false]);
+        Sanctum::actingAs($this->user('mr'));
+
+        foreach ([$inactive->id, 99999999] as $id) {
             $this->postJson('/api/mr/orders', [
-                'retailer_id' => $store->id,
+                'retailer_id' => $id,
                 'cart' => [['id' => $p->id, 'qty' => 1]],
-            ])->assertForbidden();
+            ])->assertNotFound();
         }
-        $this->assertSame(0, Order::where('placed_by_id', $mr->id)->count());
     }
 
     public function test_mr_endpoints_reject_other_roles(): void

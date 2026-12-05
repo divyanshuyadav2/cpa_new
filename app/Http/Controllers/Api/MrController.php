@@ -26,14 +26,14 @@ class MrController extends Controller
     }
 
     /**
-     * Stores assigned to this MR.
+     * Medical stores an MR can order for. An MR is not restricted to assigned stores:
+     * every active store is listed, with the MR's own stores first.
      */
     public function stores(Request $request)
     {
         $mr = $this->mr($request);
 
         $stores = User::where('role', 'retailer')
-            ->where('mr_id', $mr->id)
             ->where('is_active', true)
             ->when($request->filled('search'), function ($q) use ($request) {
                 $term = trim($request->input('search'));
@@ -43,42 +43,55 @@ class MrController extends Controller
                       ->orWhere('phone', 'like', "%{$term}%");
                 });
             })
+            ->orderByRaw('CASE WHEN mr_id = ? THEN 0 ELSE 1 END', [$mr->id])
             ->orderBy('company_name')
             ->orderBy('name')
-            ->get(['id', 'name', 'company_name', 'phone', 'address', 'dl_number', 'gst_number']);
+            ->limit(200)
+            ->get(['id', 'name', 'company_name', 'phone', 'address', 'dl_number', 'gst_number', 'mr_id'])
+            ->each(fn ($store) => $store->setAttribute('is_mine', $store->mr_id === $mr->id));
 
         return response()->json($stores);
     }
 
     /**
-     * Place an order for one of the MR's stores.
+     * Place an order on behalf of a medical store: either an existing store (retailer_id)
+     * or any store typed by name (store_name).
      */
     public function placeOrder(Request $request, OrderBuilder $builder)
     {
         $mr = $this->mr($request);
 
         $request->validate([
-            'retailer_id' => 'required|integer',
+            'retailer_id' => 'nullable|integer|required_without:store_name',
+            'store_name' => 'nullable|string|max:255|required_without:retailer_id',
+            'store_phone' => 'nullable|string|max:20',
             'cart' => 'required|array|min:1',
             'notes' => 'nullable|string|max:1000',
         ]);
 
-        $store = User::where('role', 'retailer')
-            ->where('mr_id', $mr->id)
-            ->where('is_active', true)
-            ->find($request->input('retailer_id'));
+        $store = null;
+        if ($request->filled('retailer_id')) {
+            $store = User::where('role', 'retailer')
+                ->where('is_active', true)
+                ->find($request->input('retailer_id'));
 
-        if (!$store) {
-            return response()->json(['message' => 'This store is not assigned to you.'], 403);
+            if (!$store) {
+                return response()->json(['message' => 'Medical store not found.'], 404);
+            }
         }
+
+        $storeName = $store
+            ? ($store->company_name ?: $store->name)
+            : trim($request->input('store_name'));
+        $storePhone = $store ? $store->phone : $request->input('store_phone');
 
         $built = $builder->build($request->input('cart'));
 
         $order = Order::create([
-            'user_id' => $store->id,
+            'user_id' => $store?->id,
             'placed_by_id' => $mr->id,
-            'customer_name' => $store->company_name ?: $store->name,
-            'phone' => $store->phone ?: $mr->phone,
+            'customer_name' => $storeName,
+            'phone' => $storePhone ?: $mr->phone,
             'cart' => $built['cart'],
             'total' => $built['total'],
             'status' => 'Pending',

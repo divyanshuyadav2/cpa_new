@@ -6,6 +6,7 @@ import '../../providers/auth_provider.dart';
 import '../../providers/mr_provider.dart';
 import '../../core/constants/theme.dart';
 import '../../core/widgets/app_widgets.dart';
+import '../mr/mr_dashboard.dart' show showManualStoreDialog;
 
 class CartScreen extends StatefulWidget {
   const CartScreen({super.key});
@@ -328,9 +329,20 @@ class _CartScreenState extends State<CartScreen> {
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(color: Colors.orange.shade200),
               ),
-              child: const Text(
-                'No store selected. Open the Stores tab and pick the medical store you are ordering for.',
-                style: TextStyle(fontSize: 13),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'No store selected. Pick one in the Stores tab, or just type any store name.',
+                    style: TextStyle(fontSize: 13),
+                  ),
+                  const SizedBox(height: 8),
+                  OutlinedButton.icon(
+                    icon: const Icon(Icons.edit_rounded, size: 18),
+                    label: const Text('Type store name'),
+                    onPressed: () => showManualStoreDialog(context),
+                  ),
+                ],
               ),
             )
           else
@@ -476,7 +488,7 @@ class _CartScreenState extends State<CartScreen> {
     if (isMr && mr.selectedStore == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Select a store in the Stores tab before placing the order.'),
+          content: Text('Select a store or type the store name before placing the order.'),
           backgroundColor: Colors.orange,
         ),
       );

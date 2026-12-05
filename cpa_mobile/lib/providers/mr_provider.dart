@@ -30,7 +30,7 @@ class MrProvider with ChangeNotifier {
     notifyListeners();
     _stores = await _service.getStores(search: _storeSearch);
     // Drop the selection if the store is no longer assigned to this MR.
-    if (_selectedStore != null && !_stores.any((s) => s.id == _selectedStore!.id) && _storeSearch.isEmpty) {
+    if (_selectedStore != null && !_selectedStore!.isManual && !_stores.any((s) => s.id == _selectedStore!.id) && _storeSearch.isEmpty) {
       _selectedStore = null;
     }
     _isLoadingStores = false;
@@ -59,7 +59,7 @@ class MrProvider with ChangeNotifier {
     if (store == null) {
       return CheckoutResult(isSuccess: false, errorMessage: 'Please select a store first.');
     }
-    final result = await _service.placeOrder(storeId: store.id, cart: cart, notes: notes);
+    final result = await _service.placeOrder(store: store, cart: cart, notes: notes);
     if (result.isSuccess) {
       loadOrders();
     }

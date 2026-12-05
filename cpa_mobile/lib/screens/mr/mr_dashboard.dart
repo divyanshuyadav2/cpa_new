@@ -11,6 +11,64 @@ import '../../services/mr_service.dart';
 import '../retailer/cart_screen.dart';
 import '../retailer/catalog_screen.dart';
 
+/// Lets the MR order for a store that is not in the list by simply typing its name.
+Future<void> showManualStoreDialog(BuildContext context, {VoidCallback? onChosen}) async {
+  final nameCtrl = TextEditingController();
+  final phoneCtrl = TextEditingController();
+  final formKey = GlobalKey<FormState>();
+  final mr = context.read<MrProvider>();
+
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: const Text('Order for any medical store'),
+      content: Form(
+        key: formKey,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextFormField(
+              controller: nameCtrl,
+              autofocus: true,
+              textCapitalization: TextCapitalization.words,
+              decoration: const InputDecoration(
+                labelText: 'Medical store name *',
+                prefixIcon: Icon(Icons.storefront_outlined),
+              ),
+              validator: (v) => (v == null || v.trim().isEmpty) ? 'Enter the store name' : null,
+            ),
+            const SizedBox(height: 12),
+            TextFormField(
+              controller: phoneCtrl,
+              keyboardType: TextInputType.phone,
+              decoration: const InputDecoration(
+                labelText: 'Store phone (optional)',
+                prefixIcon: Icon(Icons.phone_outlined),
+              ),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+        FilledButton(
+          onPressed: () {
+            if (formKey.currentState!.validate()) Navigator.pop(ctx, true);
+          },
+          child: const Text('Use this store'),
+        ),
+      ],
+    ),
+  );
+
+  if (ok == true) {
+    mr.selectStore(MrStore.manual(nameCtrl.text, phone: phoneCtrl.text));
+    onChosen?.call();
+  }
+  nameCtrl.dispose();
+  phoneCtrl.dispose();
+}
+
 /// Medical Representative home: pick an assigned store, browse the catalog and place
 /// orders on that store's behalf, then follow the orders placed.
 class MrDashboard extends StatefulWidget {
@@ -67,7 +125,7 @@ class _MrDashboardState extends State<MrDashboard> {
     final cart = context.watch<CartProvider>();
     final mr = context.watch<MrProvider>();
 
-    const titles = ['My Stores', 'Catalog', 'Order Cart', 'My Orders'];
+    const titles = ['Select Store', 'Catalog', 'Order Cart', 'My Orders'];
 
     return Scaffold(
       resizeToAvoidBottomInset: false,
@@ -171,7 +229,7 @@ class _StoresTabState extends State<_StoresTab> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const Text(
-                'Choose the store you are ordering for',
+                'Pick a store or type any store name',
                 style: TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.w700),
               ),
               const SizedBox(height: 10),
@@ -179,7 +237,7 @@ class _StoresTabState extends State<_StoresTab> {
                 controller: _searchController,
                 onChanged: (v) => context.read<MrProvider>().loadStores(search: v),
                 decoration: InputDecoration(
-                  hintText: 'Search store name or phone',
+                  hintText: 'Search any medical store or phone',
                   prefixIcon: const Icon(Icons.search_rounded),
                   filled: true,
                   fillColor: Colors.white,
@@ -192,6 +250,17 @@ class _StoresTabState extends State<_StoresTab> {
                     borderSide: BorderSide.none,
                   ),
                 ),
+              ),
+              const SizedBox(height: 10),
+              OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: Colors.white,
+                  side: const BorderSide(color: Colors.white70),
+                  minimumSize: const Size(double.infinity, 44),
+                ),
+                icon: const Icon(Icons.edit_rounded, size: 18),
+                label: const Text('Store not listed? Type its name'),
+                onPressed: () => showManualStoreDialog(context, onChosen: widget.onStoreChosen),
               ),
             ],
           ),
@@ -211,7 +280,7 @@ class _StoresTabState extends State<_StoresTab> {
                             child: Padding(
                               padding: EdgeInsets.symmetric(horizontal: 32),
                               child: Text(
-                                'No stores are assigned to you yet. Ask the admin to assign medical stores to your account.',
+                                'No stores found. Use "Store not listed? Type its name" to order for any medical store.',
                                 textAlign: TextAlign.center,
                                 style: TextStyle(color: AppTheme.mutedColor),
                               ),
@@ -278,6 +347,8 @@ class _StoreTile extends StatelessWidget {
                     store.displayName,
                     style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
                   ),
+                  if (store.isMine)
+                    const Text('Your store', style: TextStyle(color: AppTheme.successColor, fontSize: 11, fontWeight: FontWeight.w700)),
                   if (store.companyName != null && store.companyName!.isNotEmpty && store.name.isNotEmpty)
                     Text(store.name, style: const TextStyle(color: AppTheme.mutedColor, fontSize: 12)),
                   if (store.phone != null && store.phone!.isNotEmpty)
