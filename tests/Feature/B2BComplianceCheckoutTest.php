@@ -67,7 +67,10 @@ class B2BComplianceCheckoutTest extends TestCase
      */
     public function test_product_catalog_contains_b2b_retailer_badges(): void
     {
-        $response = $this->get('/products');
+        // Own Rx product so the test does not depend on pre-existing catalog data (e.g. empty CI database)
+        $product = $this->getTestProduct(['name' => 'ZZ Badge Test Tablet ' . uniqid(), 'product_type' => 'rx']);
+
+        $response = $this->get('/products?search=' . urlencode($product->name));
         $response->assertStatus(200);
         $response->assertSee('For Licensed Retailers Only');
     }
