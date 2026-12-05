@@ -105,5 +105,14 @@ void main() {
       final b = MrStore.fromJson({'id': 6, 'name': 'Suresh', 'company_name': ''});
       expect(b.displayName, 'Suresh');
     });
+
+    test('typed store is manual and keeps the name and phone', () {
+      final m = MrStore.manual('  Gupta Medical Hall ', phone: ' 9811122233 ');
+      expect(m.isManual, isTrue);
+      expect(m.displayName, 'Gupta Medical Hall');
+      expect(m.phone, '9811122233');
+      expect(MrStore.manual('X', phone: '  ').phone, isNull);
+      expect(MrStore.fromJson({'id': 3, 'name': 'A'}).isManual, isFalse);
+    });
   });
 }

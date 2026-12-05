@@ -12,6 +12,7 @@ class MrStore {
   final String? phone;
   final String? address;
   final String? dlNumber;
+  final bool isMine;
 
   MrStore({
     required this.id,
@@ -20,7 +21,14 @@ class MrStore {
     this.phone,
     this.address,
     this.dlNumber,
+    this.isMine = false,
   });
+
+  /// A store the MR typed in by name (not an existing account): id is 0.
+  factory MrStore.manual(String name, {String? phone}) =>
+      MrStore(id: 0, name: name.trim(), phone: (phone != null && phone.trim().isNotEmpty) ? phone.trim() : null);
+
+  bool get isManual => id == 0;
 
   /// Shop name if present, otherwise the owner's name.
   String get displayName =>
@@ -34,6 +42,7 @@ class MrStore {
       phone: json['phone']?.toString(),
       address: json['address']?.toString(),
       dlNumber: json['dl_number']?.toString(),
+      isMine: json['is_mine'] == true,
     );
   }
 }
@@ -83,13 +92,17 @@ class MrService {
   }
 
   Future<CheckoutResult> placeOrder({
-    required int storeId,
+    required MrStore store,
     required List<Map<String, dynamic>> cart,
     String? notes,
   }) async {
     try {
       final payload = <String, dynamic>{
-        'retailer_id': storeId,
+        if (store.isManual) ...{
+          'store_name': store.name,
+          if (store.phone != null) 'store_phone': store.phone,
+        } else
+          'retailer_id': store.id,
         'cart': cart,
       };
       if (notes != null && notes.trim().isNotEmpty) {
