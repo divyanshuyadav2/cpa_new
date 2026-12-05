@@ -22,6 +22,7 @@ class AuthProvider with ChangeNotifier {
   bool get isSalesman => _user?.role == 'salesman';
   bool get isRetailer => _user?.role == 'retailer';
   bool get isBiller => _user?.role == 'biller';
+  bool get isMr => _user?.role == 'mr';
 
   Future<void> init() async {
     final prefs = await SharedPreferences.getInstance();

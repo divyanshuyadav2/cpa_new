@@ -7,16 +7,19 @@ use App\Models\Division;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\Salt;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
 use Tests\TestCase;
 
 class B2BComplianceCheckoutTest extends TestCase
 {
+    use DatabaseTransactions;
+
     /**
      * Helper to get an active product or create one for test execution.
      */
     protected function getTestProduct(array $overrides = []): Product
     {
-        $existing = Product::where('is_active', true)->first();
+        $existing = Product::where('is_active', true)->where('product_type', 'rx')->first();
         if ($existing && empty($overrides)) {
             return $existing;
         }
@@ -37,22 +40,25 @@ class B2BComplianceCheckoutTest extends TestCase
             'pts' => 70.00,
             'stock_qty' => 50,
             'is_active' => true,
+            'product_type' => 'rx',
         ], $overrides));
     }
 
     /**
-     * Requirement 1: Global Disclaimers on Header and Footer.
+     * Requirement 1: The sticky yellow B2B bar is gone; the two-part notice lives in the footer.
      */
     public function test_global_disclaimers_rendered_on_pages(): void
     {
         $response = $this->get('/');
         $response->assertStatus(200);
 
-        // Header Sticky Notice
-        $response->assertSee('B2B Supply Only: This portal is exclusively for licensed chemists, pharmacies, and healthcare distributors.');
+        // The confusing sticky header bar must no longer scare consumers away.
+        $response->assertDontSee('B2B Supply Only: This portal is exclusively for licensed chemists');
 
-        // Footer Legal Disclaimer
-        $response->assertSee('We are a licensed wholesale drug distributor. We do not sell or deliver medicines to individual retail consumers or patients.');
+        // Footer explains who can order what.
+        $response->assertSee('Who can order what');
+        $response->assertSee('open to everyone');
+        $response->assertSee('Prescription medicines');
         $response->assertSee('Drugs and Cosmetics Act, 1940');
     }
 

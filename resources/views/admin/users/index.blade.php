@@ -27,6 +27,11 @@
             </div>
 
             <!-- Action Buttons to Create Accounts -->
+            <a href="{{ route('admin.users.create', ['role' => 'mr']) }}"
+               class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-2xl shadow-sm hover:shadow transition flex items-center space-x-2">
+                <span>💼</span>
+                <span>+ Add MR</span>
+            </a>
             <button @click="createModalOpen = true; selectedRole = 'salesman'" 
                     class="px-4 py-2.5 bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold rounded-2xl shadow-sm hover:shadow transition flex items-center space-x-2">
                 <span>👔</span>
@@ -55,6 +60,10 @@
             <a href="{{ route('admin.users.index', ['role' => 'salesman']) }}" 
                class="px-4 py-2 rounded-xl text-xs font-bold transition {{ request('role') == 'salesman' ? 'bg-amber-600 text-white shadow-sm' : 'bg-slate-100 text-slate-600 hover:bg-slate-200' }}">
                 👔 Salesmen ({{ $stats['salesmen'] }})
+            </a>
+            <a href="{{ route('admin.users.index', ['role' => 'mr']) }}"
+               class="px-4 py-2 rounded-xl text-xs font-bold transition {{ request('role') == 'mr' ? 'bg-emerald-600 text-white shadow-sm' : 'bg-slate-100 text-slate-600 hover:bg-slate-200' }}">
+                💼 MRs ({{ $stats['mrs'] }})
             </a>
         </div>
 
@@ -104,7 +113,11 @@
 
                             <!-- Role Badge -->
                             <td class="p-4">
-                                @if(($user->role ?? 'retailer') === 'salesman')
+                                @if(($user->role ?? 'retailer') === 'mr')
+                                    <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
+                                        💼 MR
+                                    </span>
+                                @elseif(($user->role ?? 'retailer') === 'salesman')
                                     <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-200">
                                         👔 Salesman
                                     </span>

@@ -39,6 +39,14 @@ class CatalogController extends Controller
             $query->where('company_id', $request->company_id);
         }
 
+        // Shop-by type: rx | otc | home_care | open (= otc + home_care)
+        $type = $request->input('type');
+        if ($type === 'open') {
+            $query->openSale();
+        } elseif (in_array($type, Product::TYPES, true)) {
+            $query->where('product_type', $type);
+        }
+
         if ($request->filled('division_id')) {
             $query->where('division_id', $request->division_id);
         }
@@ -46,20 +54,29 @@ class CatalogController extends Controller
         $products = $query->paginate(20);
 
         // Append image URLs
-        $products->getCollection()->transform(function ($product) {
-            $product->image_full_url = media_url($product->image);
-            return $product;
-        });
+        $products->getCollection()->transform(fn ($product) => $this->present($product));
 
         return response()->json($products);
+    }
+
+    /**
+     * Add the display / ordering helpers the apps need to a product.
+     */
+    private function present(Product $product): Product
+    {
+        $product->image_full_url = media_url($product->image);
+        $product->allowed_units = $product->allowedUnits();
+        $product->strips_per_box = $product->stripsPerBox();
+        $product->requires_license = $product->requiresLicense();
+
+        return $product;
     }
 
     public function product($id)
     {
         $product = Product::with(['company', 'division', 'salt'])->findOrFail($id);
-        $product->image_full_url = media_url($product->image);
 
-        return response()->json($product);
+        return response()->json($this->present($product));
     }
 
     public function frequentProducts(Request $request)
@@ -107,10 +124,7 @@ class CatalogController extends Controller
             })
             ->values();
 
-        $products->transform(function ($product) {
-            $product->image_full_url = media_url($product->image);
-            return $product;
-        });
+        $products->transform(fn ($product) => $this->present($product));
 
         return response()->json($products);
     }

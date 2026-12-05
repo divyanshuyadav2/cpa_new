@@ -44,14 +44,18 @@
                 <div>
                     <span class="block text-[8px] uppercase font-bold text-slate-400">MRP Value</span>
                     <span class="text-base font-extrabold text-pharma-navy">₹{{ number_format($product->mrp, 2) }}</span>
-                    <span class="block text-[8px] font-bold text-amber-700 bg-amber-50 border border-amber-200/80 rounded px-1.5 py-0.5 mt-1 w-fit">
-                        For Licensed Retailers Only
-                    </span>
+                    @include('partials.sale-tag', ['type' => $product->product_type, 'class' => 'mt-1 w-fit'])
                 </div>
 
                 <form action="{{ route('cart.add') }}" method="POST" class="flex items-center space-x-1">
                     @csrf
                     <input type="hidden" name="product_id" value="{{ $product->id }}">
+                    @if($product->product_type === 'home_care' && $product->bulk_pack_qty)
+                        <select name="unit" class="px-1 py-1 bg-slate-100 border border-slate-200 rounded-lg text-[11px] font-semibold focus:outline-none focus:border-pharma-accent" aria-label="Unit">
+                            <option value="Piece">Piece</option>
+                            <option value="Bulk">Bulk ({{ $product->bulk_pack_qty }})</option>
+                        </select>
+                    @endif
                     <input type="number" name="quantity" value="1" min="1" 
                            class="w-12 px-2 py-1 bg-slate-100 border border-slate-200 rounded-lg text-xs font-semibold text-center focus:outline-none focus:border-pharma-accent">
                     <button type="submit" class="px-3 py-1 bg-pharma-accent hover:bg-pharma-navy text-white text-xs font-bold rounded-lg transition shadow-sm">

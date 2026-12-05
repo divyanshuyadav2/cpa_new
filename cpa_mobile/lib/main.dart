@@ -10,6 +10,7 @@ import 'providers/catalog_provider.dart';
 import 'providers/salesman_provider.dart';
 import 'providers/admin_provider.dart';
 import 'providers/biller_provider.dart';
+import 'providers/mr_provider.dart';
 import 'services/notification_service.dart';
 
 void main() async {
@@ -52,6 +53,8 @@ void main() async {
       router.go('/retailer');
     } else if (authProvider.isBiller) {
       router.go('/biller');
+    } else if (authProvider.isMr) {
+      router.go('/mr');
     }
   };
 
@@ -64,6 +67,7 @@ void main() async {
         ChangeNotifierProvider(create: (_) => SalesmanProvider()),
         ChangeNotifierProvider(create: (_) => AdminProvider()),
         ChangeNotifierProvider(create: (_) => BillerProvider()),
+        ChangeNotifierProvider(create: (_) => MrProvider()),
       ],
       child: CPAMobileApp(router: router),
     ),

@@ -28,6 +28,15 @@ class ProductController extends Controller
             });
         }
 
+        // Filter by sale type: 'open' = wellness / OTC / home care, 'rx' = prescription
+        if ($request->input('type') === 'open') {
+            $query->openSale();
+        } elseif ($request->input('type') === 'rx') {
+            $query->rx();
+        } elseif ($request->input('type') === 'home_care') {
+            $query->where('product_type', Product::TYPE_HOME_CARE);
+        }
+
         // Filter by company
         if ($request->filled('company_id')) {
             $query->where('company_id', $request->input('company_id'));

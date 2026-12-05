@@ -28,6 +28,7 @@ class User extends Authenticatable
         'address',
         'is_active',
         'salesman_id',
+        'mr_id',
         'fcm_token',
         'dl_number',
         'gst_number',
@@ -65,6 +66,18 @@ class User extends Authenticatable
     public function salesman()
     {
         return $this->belongsTo(User::class, 'salesman_id');
+    }
+
+    /** The Medical Representative responsible for this store. */
+    public function mr()
+    {
+        return $this->belongsTo(User::class, 'mr_id');
+    }
+
+    /** Medical stores assigned to this MR. */
+    public function mrStores()
+    {
+        return $this->hasMany(User::class, 'mr_id');
     }
 
     public function retailers()

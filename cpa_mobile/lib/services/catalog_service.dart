@@ -35,6 +35,7 @@ class CatalogService {
   Future<PaginatedProducts> getProducts({
     String? search,
     int? companyId,
+    String? type,
     int page = 1,
   }) async {
     try {
@@ -46,6 +47,9 @@ class CatalogService {
       }
       if (companyId != null && companyId > 0) {
         queryParams['company_id'] = companyId;
+      }
+      if (type != null && type.isNotEmpty) {
+        queryParams['type'] = type;
       }
 
       final response = await ApiClient.instance.get(

@@ -37,6 +37,8 @@ class ProductImportController extends Controller
             'a_tax'         => ['label' => 'Additional Tax (%)',         'aliases' => ['a.tax', 'a tax', 'additional tax', 'atax', 'a_tax']],
             'pur'           => ['label' => 'Purchase Price',             'aliases' => ['pur', 'purchase', 'pur rate', 'purchase price']],
             'stock_qty'     => ['label' => 'Stock Quantity',             'aliases' => ['stock', 'qty', 'stock qty', 'quantity', 'stock_qty']],
+            'product_type'  => ['label' => 'Sale Type (rx / otc / home care)', 'aliases' => ['type', 'product type', 'sale type', 'product_type', 'category']],
+            'bulk_pack_qty' => ['label' => 'Pieces per Bulk Pack',       'aliases' => ['bulk pack', 'bulk qty', 'bulk_pack_qty', 'pieces per carton', 'carton qty']],
         ];
     }
 
@@ -344,6 +346,21 @@ class ProductImportController extends Controller
                 $hsnCode = $getVal('hsn_code', $row);
                 $packing = $getVal('packing', $row) ?? '1*10*10';
 
+                // ── Optional sale type / bulk pack (only applied when the file provides them) ──
+                $extra = [];
+                $typeRaw = strtolower(trim((string) $getVal('product_type', $row)));
+                $typeRaw = str_replace([' ', '-'], '_', $typeRaw);
+                $typeAlias = ['prescription' => 'rx', 'wellness' => 'otc', 'homecare' => 'home_care', 'home' => 'home_care'];
+                $typeRaw = $typeAlias[$typeRaw] ?? $typeRaw;
+                if (in_array($typeRaw, Product::TYPES, true)) {
+                    $extra['product_type'] = $typeRaw;
+                    $extra['classification_source'] = 'manual';
+                }
+                $bulkRaw = $getVal('bulk_pack_qty', $row);
+                if ($bulkRaw !== null && (int) $bulkRaw >= 2) {
+                    $extra['bulk_pack_qty'] = (int) $bulkRaw;
+                }
+
                 // ── Upsert: match on name + company_id ────────────────
                 Product::updateOrCreate(
                     [
@@ -364,7 +381,7 @@ class ProductImportController extends Controller
                         'pur'         => $pur,
                         'stock_qty'   => $stockQty,
                         'is_active'   => true,
-                    ]
+                    ] + $extra
                 );
 
                 $successCount++;

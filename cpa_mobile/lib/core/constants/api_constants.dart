@@ -30,6 +30,10 @@ class ApiConstants {
   static const String adminBillers = '/admin/billers';
   static const String adminCreateBiller = '/admin/billers';
 
+  // MR (Medical Representative) Endpoints
+  static const String mrStores = '/mr/stores';
+  static const String mrOrders = '/mr/orders';
+
   // Biller Endpoints
   static const String billerOrders = '/biller/orders';
   static String billerUpdateStatus(int id) => '/biller/orders/$id/status';

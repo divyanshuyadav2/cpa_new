@@ -27,6 +27,7 @@ class Order extends Model
     protected $fillable = [
         'user_id',
         'biller_id',
+        'placed_by_id',
         'customer_name',
         'phone',
         'total',
@@ -46,6 +47,12 @@ class Order extends Model
     public function user()
     {
         return $this->belongsTo(User::class);
+    }
+
+    /** The MR who placed this order on behalf of the store (null for self-placed orders). */
+    public function placedBy()
+    {
+        return $this->belongsTo(User::class, 'placed_by_id');
     }
 
     public function biller()

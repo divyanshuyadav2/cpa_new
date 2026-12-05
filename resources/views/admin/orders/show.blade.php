@@ -81,6 +81,13 @@
                     <span class="block text-[10px] font-bold text-slate-400 uppercase">Customer Name</span>
                     <strong class="text-slate-800">{{ $order->customer_name }}</strong>
                 </div>
+                @if($order->placedBy)
+                <div>
+                    <span class="block text-[10px] font-bold text-slate-400 uppercase">Placed by MR</span>
+                    <strong class="text-emerald-700">💼 {{ $order->placedBy->name }}</strong>
+                    @if($order->placedBy->phone)<span class="text-xs text-slate-400 block">{{ $order->placedBy->phone }}</span>@endif
+                </div>
+                @endif
                 <div>
                     <span class="block text-[10px] font-bold text-slate-400 uppercase">WhatsApp Number</span>
                     <strong class="text-slate-800">{{ $order->phone }}</strong>
