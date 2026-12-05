@@ -64,7 +64,7 @@ class AuthController extends Controller
             'phone' => 'required|string|max:20',
             'company_name' => 'nullable|string|max:255',
             'address' => 'nullable|string|max:500',
-            'role' => 'required|in:retailer,salesman',
+            'role' => 'required|in:retailer,salesman,mr',
             'salesman_id' => 'nullable|exists:users,id',
             'dl_number' => 'required_if:role,retailer|nullable|string|max:100',
             'gst_number' => 'nullable|string|max:50',
@@ -73,9 +73,20 @@ class AuthController extends Controller
         ]);
 
         $validated['password'] = Hash::make($validated['password']);
-        $validated['is_active'] = true;
+        // MR accounts need admin approval before they can place orders for stores.
+        $pendingApproval = $validated['role'] === 'mr';
+        $validated['is_active'] = !$pendingApproval;
 
         $user = User::create($validated);
+
+        if ($pendingApproval) {
+            return response()->json([
+                'message' => 'Registration received. Your MR account will be activated after admin approval.',
+                'pending_approval' => true,
+                'role' => 'mr',
+            ], 201);
+        }
+
         $token = $user->createToken('auth_token')->plainTextToken;
 
         return response()->json([

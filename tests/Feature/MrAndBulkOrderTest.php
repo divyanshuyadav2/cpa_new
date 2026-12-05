@@ -244,11 +244,28 @@ class MrAndBulkOrderTest extends TestCase
         $this->assertSame([$mine->id], collect($res->json('data'))->pluck('id')->all());
     }
 
-    public function test_mr_cannot_self_register_through_the_public_api(): void
+    public function test_mr_registration_is_pending_until_admin_approves(): void
+    {
+        $email = 'newmr' . uniqid() . '@example.com';
+
+        $res = $this->postJson('/api/register', [
+            'name' => 'New MR', 'email' => $email, 'password' => 'secret123',
+            'phone' => '9876543210', 'role' => 'mr',
+        ])->assertCreated()->assertJsonPath('pending_approval', true);
+
+        $this->assertNull($res->json('token'));
+        $mr = User::where('email', $email)->firstOrFail();
+        $this->assertSame('mr', $mr->role);
+        $this->assertFalse((bool) $mr->is_active);
+
+        $this->postJson('/api/login', ['email' => $email, 'password' => 'secret123'])->assertForbidden();
+    }
+
+    public function test_register_still_rejects_unknown_roles(): void
     {
         $this->postJson('/api/register', [
-            'name' => 'Sneaky', 'email' => 'sneaky' . uniqid() . '@example.com', 'password' => 'secret123',
-            'phone' => '9876543210', 'role' => 'mr',
+            'name' => 'X', 'email' => 'x' . uniqid() . '@example.com', 'password' => 'secret123',
+            'phone' => '9876543210', 'role' => 'biller',
         ])->assertStatus(422)->assertJsonValidationErrors('role');
     }
 

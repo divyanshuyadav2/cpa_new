@@ -96,8 +96,9 @@ class AuthProvider with ChangeNotifier {
     required String phone,
     required String companyName,
     required String address,
-    required String dlNumber,
+    String dlNumber = '',
     String? gstNumber,
+    String role = 'retailer',
   }) async {
     _isLoading = true;
     _errorMessage = null;
@@ -113,12 +114,19 @@ class AuthProvider with ChangeNotifier {
           'phone': phone.trim(),
           'company_name': companyName.trim(),
           'address': address.trim(),
-          'dl_number': dlNumber.trim(),
+          if (role == 'retailer') 'dl_number': dlNumber.trim(),
           if (gstNumber != null && gstNumber.trim().isNotEmpty)
             'gst_number': gstNumber.trim().toUpperCase(),
-          'role': 'retailer',
+          'role': role,
         },
       );
+
+      // MR accounts wait for admin approval: no token, no auto login.
+      if (response.data['pending_approval'] == true) {
+        _isLoading = false;
+        notifyListeners();
+        return true;
+      }
 
       _token = response.data['token']?.toString();
       final userRaw = response.data['user'];

@@ -3,7 +3,9 @@ import 'package:provider/provider.dart';
 import '../../providers/auth_provider.dart';
 
 class RegisterScreen extends StatefulWidget {
-  const RegisterScreen({super.key});
+  /// 'retailer' (medical store) or 'mr' (medical representative)
+  final String role;
+  const RegisterScreen({super.key, this.role = 'retailer'});
 
   @override
   State<RegisterScreen> createState() => _RegisterScreenState();
@@ -20,6 +22,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _passwordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
   final _addressController = TextEditingController();
+  bool get _isMr => widget.role == 'mr';
   bool _obscurePassword = true;
   bool _obscureConfirmPassword = true;
 
@@ -46,13 +49,30 @@ class _RegisterScreenState extends State<RegisterScreen> {
       email: _emailController.text.trim(),
       password: _passwordController.text,
       phone: _phoneController.text.trim(),
-      companyName: _storeNameController.text.trim(),
+      companyName: _isMr ? '' : _storeNameController.text.trim(),
       address: _addressController.text.trim(),
-      dlNumber: _dlNumberController.text.trim(),
+      dlNumber: _isMr ? '' : _dlNumberController.text.trim(),
+      role: widget.role,
       gstNumber: _gstNumberController.text.trim().isNotEmpty ? _gstNumberController.text.trim() : null,
     );
 
-    if (success && mounted) {
+    if (success && mounted && _isMr) {
+      await showDialog<void>(
+        context: context,
+        barrierDismissible: false,
+        builder: (ctx) => AlertDialog(
+          icon: const Icon(Icons.hourglass_top_rounded, color: Color(0xFF0D47A1), size: 40),
+          title: const Text('Request sent'),
+          content: const Text(
+            'Your MR registration has been received. You can log in once the admin approves your account.',
+          ),
+          actions: [
+            FilledButton(onPressed: () => Navigator.pop(ctx), child: const Text('OK')),
+          ],
+        ),
+      );
+      if (mounted) Navigator.pop(context);
+    } else if (success && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Registration successful! Welcome to CPA 🎉'),
@@ -81,7 +101,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     return Scaffold(
       backgroundColor: Colors.white,
       appBar: AppBar(
-        title: const Text('Retailer Registration', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+        title: Text(_isMr ? 'MR Registration' : 'Retailer Registration', style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
         backgroundColor: const Color(0xFF0D47A1),
         foregroundColor: Colors.white,
         elevation: 0,
@@ -102,22 +122,24 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       color: const Color(0xFFE3F2FD),
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    child: const Row(
+                    child: Row(
                       children: [
-                        Icon(Icons.local_pharmacy_rounded, color: Color(0xFF0D47A1), size: 36),
-                        SizedBox(width: 14),
+                        Icon(_isMr ? Icons.badge_outlined : Icons.local_pharmacy_rounded, color: const Color(0xFF0D47A1), size: 36),
+                        const SizedBox(width: 14),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'Register New Medical Store',
-                                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF0D47A1)),
+                                _isMr ? 'Register as Medical Representative' : 'Register New Medical Store',
+                                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF0D47A1)),
                               ),
-                              SizedBox(height: 2),
+                              const SizedBox(height: 2),
                               Text(
-                                'Register your store to place direct medicine orders',
-                                style: TextStyle(fontSize: 12, color: Colors.blueGrey),
+                                _isMr
+                                    ? 'Place orders for your assigned medical stores. Admin approval required.'
+                                    : 'Register your store to place direct medicine orders',
+                                style: const TextStyle(fontSize: 12, color: Colors.blueGrey),
                               ),
                             ],
                           ),
@@ -129,6 +151,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   const SizedBox(height: 24),
 
                   // Store Name
+                  if (!_isMr) ...[
                   TextFormField(
                     controller: _storeNameController,
                     decoration: InputDecoration(
@@ -145,6 +168,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     },
                   ),
                   const SizedBox(height: 14),
+                  ],
 
                   // Owner / Contact Person Name
                   TextFormField(
@@ -209,6 +233,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   const SizedBox(height: 14),
 
                   // Drug License (DL) Number (Required)
+                  if (!_isMr) ...[
                   TextFormField(
                     controller: _dlNumberController,
                     textCapitalization: TextCapitalization.characters,
@@ -243,6 +268,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     ),
                   ),
                   const SizedBox(height: 14),
+                  ],
 
                   // Password
                   TextFormField(
@@ -315,7 +341,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     controller: _addressController,
                     maxLines: 2,
                     decoration: InputDecoration(
-                      labelText: 'Store Address / Location *',
+                      labelText: _isMr ? 'Your Address / City *' : 'Store Address / Location *',
                       hintText: 'e.g. Shop No. 4, Main Market, Varanasi',
                       prefixIcon: const Icon(Icons.location_on_outlined),
                       border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
@@ -345,9 +371,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             height: 22,
                             child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2.5),
                           )
-                        : const Text(
-                            'Register Medical Store',
-                            style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                        : Text(
+                            _isMr ? 'Request MR Account' : 'Register Medical Store',
+                            style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                           ),
                   ),
 

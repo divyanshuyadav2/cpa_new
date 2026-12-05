@@ -494,6 +494,9 @@ class _CartScreenState extends State<CartScreen> {
       return;
     }
 
+    final confirmed = await _confirmOrder(context, cart);
+    if (confirmed != true || !context.mounted) return;
+
     final success = isMr
         ? await cart.checkoutAsMr(mr, notes: _notesController.text.trim())
         : await cart.checkout(
@@ -520,6 +523,84 @@ class _CartScreenState extends State<CartScreen> {
         ),
       );
     }
+  }
+
+  /// Final check: shows exactly what is being ordered (quantity + Box/Strip/Piece/Bulk).
+  Future<bool?> _confirmOrder(BuildContext context, CartProvider cart) {
+    return showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Confirm your order'),
+        content: SizedBox(
+          width: double.maxFinite,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'Please check the quantity and unit of each item.',
+                style: TextStyle(fontSize: 12, color: AppTheme.mutedColor),
+              ),
+              const SizedBox(height: 10),
+              Flexible(
+                child: ListView(
+                  shrinkWrap: true,
+                  children: [
+                    for (final item in cart.items.values)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 6),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(item.product.name,
+                                      style: const TextStyle(fontWeight: FontWeight.w600)),
+                                  if (item.product.packing.trim().isNotEmpty)
+                                    Text('Pack: ${item.product.packing}',
+                                        style: const TextStyle(fontSize: 11, color: AppTheme.mutedColor)),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFE3F2FD),
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Text(
+                                '${item.quantity} x ${item.unit}',
+                                style: const TextStyle(
+                                    fontWeight: FontWeight.bold, color: Color(0xFF0D47A1)),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              const Divider(),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Text('Total', style: TextStyle(fontWeight: FontWeight.bold)),
+                  Text('Rs ${cart.totalAmount.toStringAsFixed(2)}',
+                      style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                ],
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Change')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('Confirm & Place')),
+        ],
+      ),
+    );
   }
 
   Widget _buildCartItemCard(BuildContext context, dynamic item, CartProvider cart) {
