@@ -7,7 +7,7 @@ plugins {
 
 android {
     namespace = "com.chitranshupharma.cpa_mobile"
-    compileSdk = 34
+    compileSdk = flutter.compileSdkVersion
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
