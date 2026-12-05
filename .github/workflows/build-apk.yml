@@ -40,8 +40,25 @@ jobs:
       - name: Build Android Release APK
         working-directory: ./cpa_mobile
         run: |
+          set -o pipefail
           chmod +x android/gradlew
-          flutter build apk --release --no-tree-shake-icons --android-skip-build-dependency-validation
+          flutter build apk --release --no-tree-shake-icons --android-skip-build-dependency-validation 2>&1 | tee build.log
+
+      - name: Show build errors
+        if: failure()
+        working-directory: ./cpa_mobile
+        run: |
+          {
+            echo "### APK build failed - key lines"
+            echo '```'
+            grep -n -i -E "what went wrong|error:|FAILURE|exception|could not|not found|requires|incompatible|unsupported" build.log | head -40 || true
+            echo '```'
+            echo "### Last 60 lines of the build log"
+            echo '```'
+            tail -n 60 build.log
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          grep -i -E "what went wrong|error:" build.log | head -8 | while IFS= read -r line; do echo "::error::${line}"; done || true
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
