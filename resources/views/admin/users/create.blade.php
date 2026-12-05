@@ -13,7 +13,7 @@
         <div class="hidden sm:block">
             <span class="inline-flex items-center px-3 py-1.5 rounded-xl text-xs font-bold"
                   :class="role === 'salesman' ? 'bg-amber-100 text-amber-800 border border-amber-200' : 'bg-sky-100 text-sky-800 border border-sky-200'">
-                <span x-text="role === 'salesman' ? '👔 Salesman Account' : '🏪 Retailer Account'"></span>
+                <span x-text="role === 'salesman' ? '👔 Salesman Account' : (role === 'mr' ? '💼 MR Account' : '🏪 Retailer Account')"></span>
             </span>
         </div>
     </div>
@@ -38,7 +38,7 @@
             <!-- Role Selector -->
             <div>
                 <label class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-2">Account Type / Role <span class="text-red-500">*</span></label>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <label class="relative flex items-center p-4 rounded-xl border-2 cursor-pointer transition"
                            :class="role === 'salesman' ? 'border-amber-500 bg-amber-50/40 text-amber-900 shadow-sm' : 'border-slate-200 hover:border-slate-300 bg-white text-slate-700'">
                         <input type="radio" name="role" value="salesman" x-model="role" class="sr-only">
@@ -60,6 +60,18 @@
                         <div>
                             <span class="block text-sm font-bold">Retailer Counter</span>
                             <span class="block text-xs text-slate-500 mt-0.5">Medical chemist counter / pharmacy shop customer.</span>
+                        </div>
+                    </label>
+
+                    <label class="relative flex items-center p-4 rounded-xl border-2 cursor-pointer transition"
+                           :class="role === 'mr' ? 'border-emerald-500 bg-emerald-50/40 text-emerald-900 shadow-sm' : 'border-slate-200 hover:border-slate-300 bg-white text-slate-700'">
+                        <input type="radio" name="role" value="mr" x-model="role" class="sr-only">
+                        <div class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center font-bold text-xl mr-3 flex-shrink-0">
+                            💼
+                        </div>
+                        <div>
+                            <span class="block text-sm font-bold">MR</span>
+                            <span class="block text-xs text-slate-500 mt-0.5">Medical Representative: logs in and orders for assigned stores.</span>
                         </div>
                     </label>
                 </div>
@@ -118,7 +130,7 @@
 
                 <!-- Company / Agency / Territory Name -->
                 <div class="sm:col-span-1">
-                    <label class="block text-xs font-bold text-slate-700 mb-1" x-text="role === 'salesman' ? 'Territory / Headquarter' : 'Medical Counter / Shop Name'">
+                    <label class="block text-xs font-bold text-slate-700 mb-1" x-text="role === 'retailer' ? 'Medical Counter / Shop Name' : 'Territory / Headquarter'">
                         Territory / Shop Name
                     </label>
                     <input type="text" name="company_name" value="{{ old('company_name') }}" 
@@ -136,6 +148,19 @@
                         @foreach($salesmen as $sm)
                             <option value="{{ $sm->id }}" {{ old('salesman_id') == $sm->id ? 'selected' : '' }}>
                                 👔 {{ $sm->name }} {{ $sm->phone ? "({$sm->phone})" : '' }}
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <!-- Assigned MR (Only for Retailers) -->
+                <div class="sm:col-span-1" x-show="role === 'retailer'" style="display: none;">
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Assign MR</label>
+                    <select name="mr_id" class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:bg-white focus:outline-none focus:ring-2 focus:ring-pharma-accent">
+                        <option value="">-- No MR Assigned --</option>
+                        @foreach($mrs as $m)
+                            <option value="{{ $m->id }}" {{ old('mr_id') == $m->id ? 'selected' : '' }}>
+                                💼 {{ $m->name }} {{ $m->phone ? "({$m->phone})" : '' }}
                             </option>
                         @endforeach
                     </select>
@@ -170,7 +195,7 @@
                 <button type="submit" 
                         class="px-6 py-2.5 rounded-xl text-white font-bold text-xs shadow-sm hover:shadow transition flex items-center space-x-2"
                         :class="role === 'salesman' ? 'bg-amber-600 hover:bg-amber-700' : 'bg-sky-600 hover:bg-sky-700'">
-                    <span x-text="role === 'salesman' ? '👔 Create Salesman Account' : '🏪 Create Retailer Account'"></span>
+                    <span x-text="role === 'salesman' ? '👔 Create Salesman Account' : (role === 'mr' ? '💼 Create MR Account' : '🏪 Create Retailer Account')"></span>
                 </button>
             </div>
         </form>

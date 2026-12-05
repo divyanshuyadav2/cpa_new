@@ -43,5 +43,10 @@ jobs:
       - name: Generate app key
         run: php artisan key:generate
 
+      - name: Prepare SQLite database and run migrations
+        run: |
+          touch database/database.sqlite
+          php artisan migrate --force
+
       - name: Execute tests
         run: vendor/bin/phpunit

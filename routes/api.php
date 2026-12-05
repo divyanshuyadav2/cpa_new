@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\SalesmanController;
 use App\Http\Controllers\Api\AdminOrderController;
 use App\Http\Controllers\Api\BillerController;
 use App\Http\Controllers\Api\DeviceTokenController;
+use App\Http\Controllers\Api\MrController;
 
 // Authentication
 Route::post('/login', [AuthController::class, 'login']);
@@ -45,6 +46,11 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::patch('/admin/orders/{id}/status', [AdminOrderController::class, 'updateStatus']);
     Route::get('/admin/billers', [AdminOrderController::class, 'billers']);
     Route::post('/admin/billers', [AdminOrderController::class, 'createBiller']);
+
+    // Medical Representative (MR) APIs
+    Route::get('/mr/stores', [MrController::class, 'stores']);
+    Route::post('/mr/orders', [MrController::class, 'placeOrder']);
+    Route::get('/mr/orders', [MrController::class, 'orders']);
 
     // Biller APIs
     Route::get('/biller/orders', [BillerController::class, 'orders']);

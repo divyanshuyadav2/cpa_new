@@ -9,6 +9,7 @@ use App\Models\Product;
 use App\Models\Salt;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 
 class ProductController extends Controller
 {
@@ -55,6 +56,11 @@ class ProductController extends Controller
             }
         }
 
+        // Filter by product type (rx / otc / home_care)
+        if ($request->filled('product_type') && in_array($request->input('product_type'), Product::TYPES, true)) {
+            $query->where('product_type', $request->input('product_type'));
+        }
+
         // Filter by stock level
         if ($request->filled('stock')) {
             if ($request->input('stock') === 'in_stock') {
@@ -79,6 +85,25 @@ class ProductController extends Controller
         }
 
         return view('admin.products.index', compact('products', 'companies', 'divisions'));
+    }
+
+    /**
+     * Set the product type (rx / otc / home_care) for many products at once.
+     */
+    public function bulkType(Request $request)
+    {
+        $validated = $request->validate([
+            'ids'          => 'required|array|min:1',
+            'ids.*'        => 'integer|exists:products,id',
+            'product_type' => ['required', Rule::in(Product::TYPES)],
+        ]);
+
+        $count = Product::whereIn('id', $validated['ids'])->update([
+            'product_type'          => $validated['product_type'],
+            'classification_source' => 'manual',
+        ]);
+
+        return redirect()->back()->with('success', "{$count} product(s) set to " . strtoupper(str_replace('_', ' ', $validated['product_type'])) . '.');
     }
 
     /**
@@ -115,10 +140,17 @@ class ProductController extends Controller
             'image'       => 'nullable|image|max:2048',
             'image_url'   => 'nullable|url|max:2048',
             'is_active'   => 'nullable|boolean',
+            'product_type' => ['nullable', Rule::in(Product::TYPES)],
+            'bulk_pack_qty' => 'nullable|integer|min:2|max:100000',
         ]);
 
-        $data = $request->except(['image', 'image_url', 'is_active']);
+        $data = $request->except(['image', 'image_url', 'is_active', 'product_type', 'classification_source']);
         $data['is_active'] = $request->has('is_active');
+        if ($request->filled('product_type')) {
+            // An explicit admin choice is never overwritten by auto-classification.
+            $data['product_type'] = $request->input('product_type');
+            $data['classification_source'] = 'manual';
+        }
 
         if ($request->hasFile('image')) {
             // File upload takes priority
@@ -173,10 +205,17 @@ class ProductController extends Controller
             'image'       => 'nullable|image|max:2048',
             'image_url'   => 'nullable|url|max:2048',
             'is_active'   => 'nullable|boolean',
+            'product_type' => ['nullable', Rule::in(Product::TYPES)],
+            'bulk_pack_qty' => 'nullable|integer|min:2|max:100000',
         ]);
 
-        $data = $request->except(['image', 'image_url', 'is_active']);
+        $data = $request->except(['image', 'image_url', 'is_active', 'product_type', 'classification_source']);
         $data['is_active'] = $request->has('is_active');
+        if ($request->filled('product_type')) {
+            // An explicit admin choice is never overwritten by auto-classification.
+            $data['product_type'] = $request->input('product_type');
+            $data['classification_source'] = 'manual';
+        }
 
         if ($request->hasFile('image')) {
             // Delete old image if it was a stored file (not a URL)

@@ -107,9 +107,7 @@
                             <div class="flex items-baseline gap-2 mt-1 flex-wrap">
                                 <span class="text-3xl font-extrabold text-pharma-navy">₹{{ number_format($product->mrp, 2) }}</span>
                                 <span class="text-xs text-slate-500 font-semibold">(Inclusive of all taxes)</span>
-                                <span class="inline-flex items-center text-[10px] font-bold text-amber-800 bg-amber-100 border border-amber-300 rounded-md px-2 py-0.5">
-                                    For Licensed Retailers Only
-                                </span>
+                                @include('partials.sale-tag', ['type' => $product->product_type])
                             </div>
                         </div>
                         <div>
@@ -125,6 +123,16 @@
                             @csrf
                             <input type="hidden" name="product_id" value="{{ $product->id }}">
                             
+                            @if($product->product_type === 'home_care' && $product->bulk_pack_qty)
+                            <div class="flex items-center border border-slate-300 rounded-xl overflow-hidden bg-white shadow-sm self-start">
+                                <span class="px-4 py-2 text-xs font-bold text-slate-500 uppercase bg-slate-50 border-r border-slate-200">Buy</span>
+                                <select name="unit" class="px-3 py-2 text-sm font-bold focus:outline-none bg-white">
+                                    <option value="Piece">Single piece &ndash; &#8377;{{ number_format($product->mrp, 2) }}</option>
+                                    <option value="Bulk">Bulk pack of {{ $product->bulk_pack_qty }} &ndash; &#8377;{{ number_format($product->mrp * $product->bulk_pack_qty, 2) }}</option>
+                                </select>
+                            </div>
+                            @endif
+
                             <div class="flex items-center border border-slate-300 rounded-xl overflow-hidden bg-white shadow-sm self-start">
                                 <span class="px-4 py-2 text-xs font-bold text-slate-500 uppercase bg-slate-50 border-r border-slate-200">Qty</span>
                                 <input type="number" name="quantity" value="1" min="1" 
@@ -166,7 +174,7 @@
                                 <div class="mt-4 pt-3 border-t border-slate-100 flex justify-between items-center mt-auto">
                                     <div>
                                         <span class="text-sm font-extrabold text-pharma-navy">₹{{ number_format($rel->mrp, 2) }}</span>
-                                        <span class="text-[8px] font-bold text-amber-700 block">For Licensed Retailers Only</span>
+                                        @include('partials.sale-tag', ['type' => $rel->product_type, 'class' => 'mt-0.5'])
                                     </div>
                                     <a href="{{ route('public.products.show', $rel->id) }}" class="text-xs font-bold text-pharma-accent hover:text-pharma-navy">
                                         View Details &rarr;

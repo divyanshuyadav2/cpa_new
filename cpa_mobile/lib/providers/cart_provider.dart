@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../models/product_model.dart';
 import '../models/cart_item_model.dart';
 import '../services/order_service.dart';
+import 'mr_provider.dart';
 
 class CartProvider with ChangeNotifier {
   static const String _storageKey = 'cpa_retailer_cart_items_v1';
@@ -64,7 +65,8 @@ class CartProvider with ChangeNotifier {
     }
   }
 
-  void addItem(Product product, {String unit = 'Box', int quantity = 1}) {
+  void addItem(Product product, {String? unit, int quantity = 1}) {
+    unit ??= product.defaultUnit;
     if (_items.containsKey(product.id)) {
       _items.update(
         product.id,
@@ -161,5 +163,26 @@ class CartProvider with ChangeNotifier {
       notifyListeners();
       return false;
     }
+  }
+
+  /// MR checkout: places the order for the store currently selected in [mr].
+  Future<bool> checkoutAsMr(MrProvider mr, {String? notes}) async {
+    if (_items.isEmpty) return false;
+
+    _isCheckingOut = true;
+    _errorMessage = null;
+    notifyListeners();
+
+    final cartPayload = _items.values.map((item) => item.toJson()).toList();
+    final result = await mr.placeOrder(cart: cartPayload, notes: notes);
+
+    _isCheckingOut = false;
+    if (result.isSuccess) {
+      clear();
+      return true;
+    }
+    _errorMessage = result.errorMessage ?? 'Failed to place order. Please try again.';
+    notifyListeners();
+    return false;
   }
 }

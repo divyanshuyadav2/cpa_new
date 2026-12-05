@@ -40,6 +40,36 @@
     </div>
 </div>
 
+<!-- Shop by need -->
+<div class="py-14 bg-slate-50 border-b border-slate-200">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="text-center mb-10">
+            <h2 class="text-3xl font-extrabold text-pharma-navy">Shop by need</h2>
+            <p class="text-sm text-slate-500 mt-2">Order what you need. Wellness and home-care items are open to everyone.</p>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <a href="{{ route('public.products.index', ['type' => 'open']) }}" class="group block p-7 bg-white rounded-3xl border border-emerald-200 shadow-sm hover:shadow-lg hover:-translate-y-0.5 transition">
+                <div class="w-14 h-14 rounded-2xl bg-emerald-100 text-3xl flex items-center justify-center mb-4">&#128154;</div>
+                <h3 class="text-lg font-extrabold text-slate-900">Wellness &amp; Supplements</h3>
+                <p class="text-sm text-slate-500 mt-1.5">Vitamins, protein, fibre, health drinks and everyday care.</p>
+                <span class="inline-flex items-center mt-4 text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-full px-3 py-1">Open to everyone &middot; no licence needed</span>
+            </a>
+            <a href="{{ route('public.products.index', ['type' => 'home_care']) }}" class="group block p-7 bg-white rounded-3xl border border-sky-200 shadow-sm hover:shadow-lg hover:-translate-y-0.5 transition">
+                <div class="w-14 h-14 rounded-2xl bg-sky-100 text-3xl flex items-center justify-center mb-4">&#129532;</div>
+                <h3 class="text-lg font-extrabold text-slate-900">Home Care</h3>
+                <p class="text-sm text-slate-500 mt-1.5">Toilet cleaner, hand wash, dishwash and detergent &mdash; by the piece or in bulk.</p>
+                <span class="inline-flex items-center mt-4 text-xs font-bold text-sky-700 bg-sky-50 border border-sky-200 rounded-full px-3 py-1">Open to everyone &middot; pieces &amp; bulk packs</span>
+            </a>
+            <a href="{{ route('public.products.index', ['type' => 'rx']) }}" class="group block p-7 bg-white rounded-3xl border border-amber-200 shadow-sm hover:shadow-lg hover:-translate-y-0.5 transition">
+                <div class="w-14 h-14 rounded-2xl bg-amber-100 text-3xl flex items-center justify-center mb-4">&#128138;</div>
+                <h3 class="text-lg font-extrabold text-slate-900">Prescription Medicines</h3>
+                <p class="text-sm text-slate-500 mt-1.5">Wholesale supply of branded and generic formulations.</p>
+                <span class="inline-flex items-center mt-4 text-xs font-bold text-amber-800 bg-amber-50 border border-amber-200 rounded-full px-3 py-1">For licensed pharmacies only</span>
+            </a>
+        </div>
+    </div>
+</div>
+
 <!-- Brands Showcase -->
 <div class="py-16 bg-white border-b border-slate-200">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -124,9 +154,7 @@
                             <div>
                                 <span class="block text-[9px] uppercase font-bold text-slate-400">MRP Value</span>
                                 <span class="text-lg font-extrabold text-pharma-navy">₹{{ number_format($product->mrp, 2) }}</span>
-                                <span class="block text-[8px] font-bold text-amber-700 bg-amber-50 border border-amber-200/80 rounded px-1.5 py-0.5 mt-1 w-fit">
-                                    For Licensed Retailers Only
-                                </span>
+                                @include('partials.sale-tag', ['type' => $product->product_type, 'class' => 'mt-1 w-fit'])
                             </div>
                             
                                 <form action="{{ route('cart.add') }}" method="POST">

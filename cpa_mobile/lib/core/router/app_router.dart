@@ -5,6 +5,7 @@ import '../../screens/admin/admin_dashboard.dart';
 import '../../screens/salesman/salesman_dashboard.dart';
 import '../../screens/retailer/retailer_dashboard.dart';
 import '../../screens/biller/biller_dashboard.dart';
+import '../../screens/mr/mr_dashboard.dart';
 
 class AppRouter {
   static GoRouter createRouter(AuthProvider authProvider) {
@@ -25,6 +26,7 @@ class AppRouter {
           if (authProvider.isSalesman) return '/salesman';
           if (authProvider.isRetailer) return '/retailer';
           if (authProvider.isBiller) return '/biller';
+          if (authProvider.isMr) return '/mr';
           return '/retailer';
         }
 
@@ -46,6 +48,10 @@ class AppRouter {
         GoRoute(
           path: '/retailer',
           builder: (context, state) => const RetailerDashboard(),
+        ),
+        GoRoute(
+          path: '/mr',
+          builder: (context, state) => const MrDashboard(),
         ),
         GoRoute(
           path: '/biller',

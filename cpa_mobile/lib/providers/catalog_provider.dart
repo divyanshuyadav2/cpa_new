@@ -15,6 +15,7 @@ class CatalogProvider with ChangeNotifier {
 
   String _searchQuery = '';
   int? _selectedCompanyId;
+  String? _selectedType; // null = all, 'rx', 'otc', 'home_care'
   int _currentPage = 1;
   int _lastPage = 1;
 
@@ -29,6 +30,7 @@ class CatalogProvider with ChangeNotifier {
   String? get errorMessage => _errorMessage;
   String get searchQuery => _searchQuery;
   int? get selectedCompanyId => _selectedCompanyId;
+  String? get selectedType => _selectedType;
   bool get hasMore => _currentPage < _lastPage;
 
   Future<void> init() async {
@@ -69,6 +71,7 @@ class CatalogProvider with ChangeNotifier {
       final result = await _catalogService.getProducts(
         search: _searchQuery,
         companyId: _selectedCompanyId,
+        type: _selectedType,
         page: _currentPage,
       );
 
@@ -108,9 +111,16 @@ class CatalogProvider with ChangeNotifier {
     fetchProducts(resetPage: true);
   }
 
+  void selectType(String? type) {
+    if (_selectedType == type) return;
+    _selectedType = type;
+    fetchProducts(resetPage: true);
+  }
+
   void clearFilters() {
     _searchQuery = '';
     _selectedCompanyId = null;
+    _selectedType = null;
     fetchProducts(resetPage: true);
   }
 }

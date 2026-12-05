@@ -117,10 +117,22 @@
             </select>
         </div>
         
+        <!-- Sale Type Filter -->
+        <div>
+            <label for="product_type" class="block text-[10px] font-bold text-slate-500 uppercase tracking-wider mb-1">Sale Type</label>
+            <select name="product_type" id="product_type" onchange="document.getElementById('admin-product-filter').submit()"
+                    class="w-full bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-pharma-accent focus:bg-white transition">
+                <option value="">All Types</option>
+                <option value="rx" {{ request('product_type') == 'rx' ? 'selected' : '' }}>Prescription (Rx)</option>
+                <option value="otc" {{ request('product_type') == 'otc' ? 'selected' : '' }}>Wellness / OTC</option>
+                <option value="home_care" {{ request('product_type') == 'home_care' ? 'selected' : '' }}>Home Care</option>
+            </select>
+        </div>
+
         <!-- Apply / Reset Action buttons -->
         <div class="lg:col-span-6 flex items-center justify-between pt-2 border-t border-slate-100">
             <div class="text-xs text-slate-500">
-                @if(request()->anyFilled(['search', 'company_id', 'division_id', 'status', 'stock']))
+                @if(request()->anyFilled(['search', 'company_id', 'division_id', 'status', 'stock', 'product_type']))
                     Showing <strong>{{ $products->total() }}</strong> {{ Str::plural('product', $products->total()) }} matching filter criteria.
                 @endif
             </div>
@@ -143,7 +155,7 @@
     @if($products->isEmpty())
         <div class="p-12 text-center text-slate-400">
             <span class="text-4xl block mb-3">💊</span>
-            @if(request()->anyFilled(['search', 'company_id', 'division_id', 'status', 'stock']))
+            @if(request()->anyFilled(['search', 'company_id', 'division_id', 'status', 'stock', 'product_type']))
                 No products found matching your filter criteria. <br>
                 <a href="{{ route('products.index') }}" class="mt-3 inline-block px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-lg border border-slate-200 transition">Reset All Filters</a>
             @else
@@ -151,10 +163,23 @@
             @endif
         </div>
     @else
+        <form id="bulk-type-form" method="POST" action="{{ route('products.bulk-type') }}">@csrf</form>
+        <div class="flex flex-wrap items-center gap-2 px-4 py-3 border-b border-slate-200 bg-slate-50/70 text-xs">
+            <span class="font-bold text-slate-600">With selected:</span>
+            <select name="product_type" form="bulk-type-form" required class="bg-white border border-slate-200 rounded-lg px-3 py-1.5 text-xs">
+                <option value="">Set sale type...</option>
+                <option value="rx">Prescription (Rx)</option>
+                <option value="otc">Wellness / OTC</option>
+                <option value="home_care">Home Care</option>
+            </select>
+            <button type="submit" form="bulk-type-form" class="px-3 py-1.5 bg-pharma-navy text-white font-bold rounded-lg hover:opacity-90 transition">Apply</button>
+            <span class="text-slate-400">Only the selected rows on this page are changed.</span>
+        </div>
         <div class="overflow-x-auto">
             <table class="w-full text-left border-collapse">
                 <thead>
                     <tr class="border-b border-slate-200 bg-slate-50 text-[10px] font-bold text-slate-500 uppercase">
+                        <th class="p-4 w-8"><input type="checkbox" onclick="document.querySelectorAll('.bulk-check').forEach(c => c.checked = this.checked)" aria-label="Select all"></th>
                         <th class="p-4 w-16">Image</th>
                         <th class="p-4">Product Details</th>
                         <th class="p-4">Company &amp; Division</th>
@@ -169,6 +194,7 @@
                 <tbody class="divide-y divide-slate-100 text-sm">
                     @foreach($products as $product)
                         <tr class="hover:bg-slate-50/50 transition">
+                            <td class="p-4"><input type="checkbox" class="bulk-check" name="ids[]" value="{{ $product->id }}" form="bulk-type-form" aria-label="Select {{ $product->name }}"></td>
                             <td class="p-4">
                                 <div class="w-10 h-10 bg-slate-50 border border-slate-200 rounded-lg flex items-center justify-center text-lg overflow-hidden flex-shrink-0">
                                     @if($product->image)
@@ -226,6 +252,14 @@
                                 </span>
                             </td>
                             <td class="p-4">
+                                @if($product->product_type === 'rx')
+                                    <span class="inline-flex px-2 py-0.5 mb-1 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200">Rx</span>
+                                @elseif($product->product_type === 'otc')
+                                    <span class="inline-flex px-2 py-0.5 mb-1 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">OTC</span>
+                                @else
+                                    <span class="inline-flex px-2 py-0.5 mb-1 rounded-full text-[10px] font-bold bg-sky-50 text-sky-700 border border-sky-200">Home Care</span>
+                                @endif
+                                <br>
                                 @if($product->is_active)
                                     <span class="inline-flex px-2 py-0.5 rounded-full text-[10px] font-bold bg-green-100 text-green-800 border border-green-200">Active</span>
                                 @else

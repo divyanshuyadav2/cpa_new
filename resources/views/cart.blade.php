@@ -1,13 +1,13 @@
 @extends('layouts.app')
 
 @section('content')
-<div class="bg-slate-100 py-8" x-data="{ b2bModalOpen: {{ $errors->any() ? 'true' : 'false' }}, confirmed: {{ old('dl_confirmed') ? 'true' : 'false' }} }">
+<div class="bg-slate-100 py-8" x-data="{ b2bModalOpen: {{ $errors->any() ? 'true' : 'false' }}, confirmed: {{ (!$needsLicense || old('dl_confirmed')) ? 'true' : 'false' }} }">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         
         <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-8">
             <div>
                 <h1 class="text-3xl font-extrabold text-pharma-navy">Review Your Shopping Cart</h1>
-                <p class="text-xs text-slate-500 mt-1">B2B Wholesale medicine catalog & inquiry compiler</p>
+                <p class="text-xs text-slate-500 mt-1">Review your items and place your order</p>
             </div>
             <a href="{{ route('public.products.index') }}" class="inline-flex items-center text-xs font-bold text-pharma-accent hover:text-pharma-navy">
                 &larr; Continue Browsing Products
@@ -32,7 +32,7 @@
                     <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
                         <div class="px-6 py-4 border-b border-slate-200 bg-slate-50 flex justify-between items-center text-xs font-bold text-slate-700 uppercase tracking-wider">
                             <span>Cart Items ({{ count($cart) }})</span>
-                            <span class="text-[10px] text-amber-700 bg-amber-50 px-2 py-0.5 rounded border border-amber-200">Wholesale Supply Only</span>
+                            @if($needsLicense)<span class="text-[10px] text-amber-700 bg-amber-50 px-2 py-0.5 rounded border border-amber-200">Includes licensed-retailer items</span>@endif
                         </div>
                         <div class="divide-y divide-slate-100">
                             @foreach($cart as $item)
@@ -50,10 +50,9 @@
                                         <div>
                                             <h3 class="text-sm sm:text-base font-bold text-slate-800 leading-tight">{{ $item['name'] }}</h3>
                                             <p class="text-xs text-slate-500 mt-0.5">{{ $item['packing'] }} | {{ $item['company'] }}</p>
+                                            @if(!empty($item['unit']))<p class="text-[11px] font-bold text-sky-700 mt-0.5">Sold as: {{ $item['unit'] === 'Bulk' ? 'Bulk pack' : 'Single piece' }}</p>@endif
                                             <p class="text-xs text-pharma-accent font-semibold mt-1">Composition: {{ $item['composition'] }}</p>
-                                            <span class="inline-block text-[8px] font-bold text-amber-700 bg-amber-50 border border-amber-200/80 rounded px-1.5 py-0.5 mt-1.5">
-                                                For Licensed Retailers Only
-                                            </span>
+                                            @include('partials.sale-tag', ['type' => $item['product_type'] ?? 'rx', 'class' => 'mt-1.5'])
                                         </div>
                                     </div>
 
@@ -113,7 +112,8 @@
                             <span class="text-[10px] text-slate-400 block text-right">*Net wholesale billing subject to trade discount</span>
                         </div>
 
-                        <!-- Compliance Warning Box -->
+                        <!-- Compliance Warning Box (only when the cart holds prescription / scheduled items) -->
+                        @if($needsLicense)
                         <div class="p-3.5 bg-amber-50/80 border border-amber-200 rounded-xl text-xs text-amber-900 leading-relaxed mb-6">
                             <div class="flex items-center gap-1.5 font-bold text-amber-950 mb-1">
                                 <span>⚖️</span>
@@ -123,19 +123,25 @@
                                 In compliance with the Drugs & Cosmetics Act, 1940, orders are processed strictly against valid Drug Licenses (Form 20/21) and GSTIN.
                             </p>
                         </div>
+                        @endif
 
                         <!-- Proceed to WhatsApp Button (Opens Mandatory Modal) -->
                         <button type="button" @click="b2bModalOpen = true" 
                                 class="w-full py-3.5 px-6 bg-gradient-to-r from-emerald-600 to-emerald-700 hover:from-emerald-700 hover:to-emerald-800 text-white text-sm font-extrabold rounded-xl transition shadow-md hover:shadow-lg flex justify-center items-center gap-2 group">
                             <svg class="w-5 h-5 text-emerald-100 group-hover:scale-110 transition-transform" fill="currentColor" viewBox="0 0 24 24"><path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981zm11.387-5.464c-.074-.124-.272-.198-.57-.347-.297-.149-1.758-.868-2.031-.967-.272-.099-.47-.149-.669.149-.198.297-.768.967-.941 1.165-.173.198-.347.223-.644.074-.297-.149-1.255-.462-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.297-.347.446-.521.151-.172.2-.296.3-.495.099-.198.05-.372-.025-.521-.075-.148-.669-1.611-.916-2.206-.242-.579-.487-.501-.669-.51l-.57-.01c-.198 0-.52.074-.792.372s-1.04 1.016-1.04 2.479 1.065 2.876 1.213 3.074c.149.198 2.095 3.2 5.076 4.487.709.306 1.263.489 1.694.626.712.226 1.36.194 1.872.118.571-.085 1.758-.719 2.006-1.413.248-.695.248-1.29.173-1.414z"/></svg>
-                            <span>Proceed to Order via WhatsApp</span>
+                            <span>{{ $needsLicense ? 'Proceed to Order via WhatsApp' : 'Place Order via WhatsApp' }}</span>
                         </button>
                     </div>
 
                     <!-- Trust banner -->
                     <div class="bg-pharma-light/50 border border-pharma-light p-4 rounded-2xl text-center">
+                        @if($needsLicense)
                         <span class="text-xs font-bold text-pharma-navy">Direct Wholesale Distribution</span>
-                        <p class="text-[11px] text-slate-500 mt-1 leading-relaxed">Clicking proceed opens the mandatory retailer verification form. Once verified, your structured quotation inquiry connects directly with our dispatch department on WhatsApp.</p>
+                        <p class="text-[11px] text-slate-500 mt-1 leading-relaxed">Your cart has prescription / scheduled items, so a retailer verification form (Drug License) opens next. Once verified, your order connects directly with our dispatch department on WhatsApp.</p>
+                        @else
+                        <span class="text-xs font-bold text-pharma-navy">No Drug License needed</span>
+                        <p class="text-[11px] text-slate-500 mt-1 leading-relaxed">These are wellness / home-care products open to everyone. Just share your name, phone and delivery address and we will confirm your order on WhatsApp.</p>
+                        @endif
                     </div>
                 </div>
 
@@ -180,8 +186,13 @@
                             🏥
                         </div>
                         <div>
+                            @if($needsLicense)
                             <h3 class="text-base sm:text-lg font-extrabold text-white leading-tight">Licensed Retailer Verification</h3>
                             <p class="text-xs text-amber-400 font-semibold">Drugs & Cosmetics Act Compliance (Form 20/21)</p>
+                            @else
+                            <h3 class="text-base sm:text-lg font-extrabold text-white leading-tight">Delivery Details</h3>
+                            <p class="text-xs text-amber-400 font-semibold">Tell us where to send your order</p>
+                            @endif
                         </div>
                     </div>
                     <button type="button" @click="b2bModalOpen = false" class="text-slate-400 hover:text-white transition text-2xl font-bold">&times;</button>
@@ -191,6 +202,7 @@
                 <form action="{{ route('cart.whatsapp') }}" method="POST" class="p-6 sm:p-8 space-y-4">
                     @csrf
 
+                    @if($needsLicense)
                     <p class="text-xs text-slate-600 leading-relaxed bg-slate-50 p-3.5 rounded-xl border border-slate-200">
                         Please provide your licensed medical establishment details. As a wholesale distributor, invoices and dispatches are processed strictly against valid Drug Licenses.
                     </p>
@@ -235,11 +247,13 @@
                         </div>
                     </div>
 
+                    @endif
+
                     <!-- 2 Columns: City & Pincode, Contact Person -->
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         <div>
                             <label for="city_pincode" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                                City & Pincode <span class="text-red-500">*</span>
+                                {{ $needsLicense ? 'City & Pincode' : 'Delivery Address & Pincode' }} <span class="text-red-500">*</span>
                             </label>
                             <input type="text" name="city_pincode" id="city_pincode" required value="{{ old('city_pincode') }}"
                                    placeholder="e.g., Ghaziabad, 201001" 
@@ -265,9 +279,9 @@
                     <!-- WhatsApp Contact Number -->
                     <div>
                         <label for="phone" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                            WhatsApp Contact Number <span class="text-slate-400 font-normal">(Optional / Recommended)</span>
+                            WhatsApp Contact Number @if($needsLicense)<span class="text-slate-400 font-normal">(Optional / Recommended)</span>@else<span class="text-red-500">*</span>@endif
                         </label>
-                        <input type="text" name="phone" id="phone" value="{{ old('phone') }}"
+                        <input type="text" name="phone" id="phone" value="{{ old('phone') }}" @if(!$needsLicense) required @endif
                                placeholder="e.g., 9876543210" 
                                class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-pharma-accent focus:bg-white @error('phone') border-red-500 @enderror">
                         @error('phone')
@@ -275,7 +289,8 @@
                         @enderror
                     </div>
 
-                    <!-- Mandatory Checkbox in Modal -->
+                    <!-- Mandatory Checkbox in Modal (Rx / scheduled items only) -->
+                    @if($needsLicense)
                     <div class="pt-2">
                         <label class="flex items-start space-x-3 cursor-pointer p-3.5 bg-amber-50/70 border border-amber-200 rounded-xl hover:bg-amber-50 transition">
                             <input type="checkbox" name="dl_confirmed" id="dl_confirmed" required x-model="confirmed"
@@ -288,6 +303,7 @@
                             <p class="text-xs text-red-500 mt-1 font-semibold">{{ $message }}</p>
                         @enderror
                     </div>
+                    @endif
 
                     <!-- Action buttons -->
                     <div class="pt-4 flex flex-col sm:flex-row gap-3">

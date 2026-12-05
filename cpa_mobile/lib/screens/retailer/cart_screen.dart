@@ -3,6 +3,9 @@ import 'package:provider/provider.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import '../../providers/cart_provider.dart';
 import '../../providers/auth_provider.dart';
+import '../../providers/mr_provider.dart';
+import '../../core/constants/theme.dart';
+import '../../core/widgets/app_widgets.dart';
 
 class CartScreen extends StatefulWidget {
   const CartScreen({super.key});
@@ -41,6 +44,8 @@ class _CartScreenState extends State<CartScreen> {
   @override
   Widget build(BuildContext context) {
     final cart = context.watch<CartProvider>();
+    final isMr = context.watch<AuthProvider>().isMr;
+    final mr = context.watch<MrProvider>();
 
     if (cart.items.isEmpty) {
       return Center(
@@ -52,8 +57,8 @@ class _CartScreenState extends State<CartScreen> {
               Container(
                 width: 100,
                 height: 100,
-                decoration: BoxDecoration(
-                  color: const Color(0xFFE3F2FD),
+                decoration: const BoxDecoration(
+                  color: Color(0xFFE3F2FD),
                   shape: BoxShape.circle,
                 ),
                 child: const Icon(
@@ -142,8 +147,8 @@ class _CartScreenState extends State<CartScreen> {
                 ...cartItems.map((item) => _buildCartItemCard(context, item, cart)),
                 const SizedBox(height: 8),
 
-                // Delivery & Contact Card
-                Card(
+                // Delivery & Contact Card (MRs order for a selected store instead)
+                if (isMr) _buildMrStoreCard(context, mr) else Card(
                   elevation: 0,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(14),
@@ -155,8 +160,8 @@ class _CartScreenState extends State<CartScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Row(
-                          children: const [
+                        const Row(
+                          children: [
                             Icon(Icons.storefront_outlined, color: Color(0xFF0D47A1), size: 20),
                             SizedBox(width: 8),
                             Text(
@@ -297,6 +302,76 @@ class _CartScreenState extends State<CartScreen> {
     );
   }
 
+  Widget _buildMrStoreCard(BuildContext context, MrProvider mr) {
+    final store = mr.selectedStore;
+
+    return SoftCard(
+      margin: EdgeInsets.zero,
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Row(
+            children: [
+              Icon(Icons.store_mall_directory_rounded, color: AppTheme.primaryColor, size: 20),
+              SizedBox(width: 8),
+              Text('Ordering for store', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800)),
+            ],
+          ),
+          const SizedBox(height: 12),
+          if (store == null)
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: Colors.orange.shade50,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: Colors.orange.shade200),
+              ),
+              child: const Text(
+                'No store selected. Open the Stores tab and pick the medical store you are ordering for.',
+                style: TextStyle(fontSize: 13),
+              ),
+            )
+          else
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: AppTheme.primaryColor.withValues(alpha: 0.06),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(store.displayName, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+                  if (store.phone != null && store.phone!.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 3),
+                      child: Text(store.phone!, style: const TextStyle(color: AppTheme.mutedColor, fontSize: 13)),
+                    ),
+                  if (store.address != null && store.address!.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 3),
+                      child: Text(store.address!, style: const TextStyle(color: AppTheme.mutedColor, fontSize: 12)),
+                    ),
+                ],
+              ),
+            ),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _notesController,
+            decoration: const InputDecoration(
+              labelText: 'Order Notes (Optional)',
+              hintText: 'e.g. Urgent evening delivery',
+              prefixIcon: Icon(Icons.note_alt_outlined, size: 20),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildBigPlaceOrderButton(BuildContext context, CartProvider cart) {
     return SizedBox(
       width: double.infinity,
@@ -335,7 +410,7 @@ class _CartScreenState extends State<CartScreen> {
         border: Border(top: BorderSide(color: Colors.grey.shade300, width: 1)),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.08),
+            color: Colors.black.withValues(alpha: 0.08),
             blurRadius: 6,
             offset: const Offset(0, -2),
           ),
@@ -393,10 +468,22 @@ class _CartScreenState extends State<CartScreen> {
   }
 
   Future<void> _handleCheckout(BuildContext context, CartProvider cart) async {
+    final isMr = context.read<AuthProvider>().isMr;
+    final mr = context.read<MrProvider>();
     final name = _nameController.text.trim();
     final phone = _phoneController.text.trim();
 
-    if (name.isEmpty || phone.isEmpty) {
+    if (isMr && mr.selectedStore == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Select a store in the Stores tab before placing the order.'),
+          backgroundColor: Colors.orange,
+        ),
+      );
+      return;
+    }
+
+    if (!isMr && (name.isEmpty || phone.isEmpty)) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Please enter your Medical Store Name and Phone Number'),
@@ -407,11 +494,13 @@ class _CartScreenState extends State<CartScreen> {
       return;
     }
 
-    final success = await cart.checkout(
-      customerName: name,
-      phone: phone,
-      notes: _notesController.text.trim(),
-    );
+    final success = isMr
+        ? await cart.checkoutAsMr(mr, notes: _notesController.text.trim())
+        : await cart.checkout(
+            customerName: name,
+            phone: phone,
+            notes: _notesController.text.trim(),
+          );
 
     if (success && context.mounted) {
       _notesController.clear();
@@ -435,7 +524,6 @@ class _CartScreenState extends State<CartScreen> {
 
   Widget _buildCartItemCard(BuildContext context, dynamic item, CartProvider cart) {
     final product = item.product;
-    final isBox = item.unit == 'Box';
 
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
@@ -500,7 +588,9 @@ class _CartScreenState extends State<CartScreen> {
                               borderRadius: BorderRadius.circular(4),
                             ),
                             child: Text(
-                              'Pack: ${product.packing.isNotEmpty ? product.packing : '10*10'} (${product.stripsPerBox}s)',
+                              product.isHomeCare
+                                  ? 'Pack: ${product.packing.isNotEmpty ? product.packing : '1 pc'}'
+                                  : 'Pack: ${product.packing.isNotEmpty ? product.packing : '10*10'} (${product.stripsPerBox}s)',
                               style: TextStyle(fontSize: 11, color: Colors.blueGrey.shade800, fontWeight: FontWeight.w600),
                             ),
                           ),
@@ -544,61 +634,16 @@ class _CartScreenState extends State<CartScreen> {
             // Unit Selector & Quantity / Subtotal Row
             Row(
               children: [
-                // Box / Strip Segmented Selector
-                Container(
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFF1F5F9),
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: Colors.grey.shade300),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      // Box Choice
-                      InkWell(
-                        onTap: () {
-                          cart.updateUnit(product.id, 'Box');
-                        },
-                        borderRadius: const BorderRadius.horizontal(left: Radius.circular(7)),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                          decoration: BoxDecoration(
-                            color: isBox ? const Color(0xFF0D47A1) : Colors.transparent,
-                            borderRadius: const BorderRadius.horizontal(left: Radius.circular(7)),
-                          ),
-                          child: Text(
-                            'Box (₹${product.boxPrice.toStringAsFixed(1)})',
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.bold,
-                              color: isBox ? Colors.white : Colors.black87,
-                            ),
-                          ),
-                        ),
-                      ),
-                      // Strip Choice
-                      InkWell(
-                        onTap: () {
-                          cart.updateUnit(product.id, 'Strip');
-                        },
-                        borderRadius: const BorderRadius.horizontal(right: Radius.circular(7)),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                          decoration: BoxDecoration(
-                            color: !isBox ? const Color(0xFF0D47A1) : Colors.transparent,
-                            borderRadius: const BorderRadius.horizontal(right: Radius.circular(7)),
-                          ),
-                          child: Text(
-                            'Strip (₹${product.stripPrice.toStringAsFixed(1)})',
-                            style: TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.bold,
-                              color: !isBox ? Colors.white : Colors.black87,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
+                // Unit selector (Box/Strip for medicines, Piece/Bulk for home care)
+                Flexible(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: UnitSelector(
+                      product: product,
+                      selected: item.unit,
+                      onChanged: (unit) => cart.updateUnit(product.id, unit),
+                    ),
                   ),
                 ),
 

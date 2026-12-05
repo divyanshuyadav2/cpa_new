@@ -71,6 +71,7 @@
                         <select name="role" id="role" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800">
                             <option value="retailer" {{ ($user->role ?? 'retailer') === 'retailer' ? 'selected' : '' }}>🏪 Retailer Counter</option>
                             <option value="salesman" {{ ($user->role ?? '') === 'salesman' ? 'selected' : '' }}>👔 Salesman</option>
+                            <option value="mr" {{ ($user->role ?? '') === 'mr' ? 'selected' : '' }}>💼 Medical Representative (MR)</option>
                         </select>
                     </div>
 
@@ -82,6 +83,17 @@
                                 @foreach($salesmen as $s)
                                     <option value="{{ $s->id }}" {{ $user->salesman_id == $s->id ? 'selected' : '' }}>
                                         👔 {{ $s->name }} ({{ $s->phone }})
+                                    </option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div>
+                            <label for="mr_id" class="block text-xs font-bold text-slate-600 uppercase tracking-wider mb-1">Assigned MR</label>
+                            <select name="mr_id" id="mr_id" class="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-800">
+                                <option value="">-- No Assigned MR --</option>
+                                @foreach($mrs as $m)
+                                    <option value="{{ $m->id }}" {{ $user->mr_id == $m->id ? 'selected' : '' }}>
+                                        💼 {{ $m->name }} ({{ $m->phone }})
                                     </option>
                                 @endforeach
                             </select>

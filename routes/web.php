@@ -146,6 +146,8 @@ Route::middleware(['admin'])->prefix('admin')->group(function () {
     Route::post('products/images/stop',          [ProductImageController::class, 'stopFetch'])->name('admin.product-images.stop');
     Route::post('products/images/reset',         [ProductImageController::class, 'resetProgress'])->name('admin.product-images.reset');
 
+    Route::post('products/bulk-type', [AdminProductController::class, 'bulkType'])->name('products.bulk-type');
+
     Route::resource('products', AdminProductController::class);
     
     // Orders resource with status updates & WhatsApp confirmation

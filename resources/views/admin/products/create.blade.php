@@ -222,6 +222,27 @@
                 </div>
             </div>
 
+            <!-- Sale Type -->
+            <div>
+                <label for="product_type" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">Sale Type</label>
+                <select name="product_type" id="product_type" class="w-full bg-slate-50 border border-slate-200 rounded-lg px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-pharma-accent focus:bg-white transition">
+                    <option value="">Auto-detect (recommended)</option>
+                    <option value="rx" {{ old('product_type') === 'rx' ? 'selected' : '' }}>Prescription (Rx) - licensed retailers only</option>
+                    <option value="otc" {{ old('product_type') === 'otc' ? 'selected' : '' }}>Wellness / OTC - anyone can order</option>
+                    <option value="home_care" {{ old('product_type') === 'home_care' ? 'selected' : '' }}>Home care - anyone can order</option>
+                </select>
+                <p class="text-[11px] text-slate-400 mt-1">Rx items need a Drug License at checkout. OTC and home care items do not.</p>
+            </div>
+
+            <!-- Bulk pack (home care / wellness items sold in cartons) -->
+            <div>
+                <label for="bulk_pack_qty" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">Pieces per Bulk Pack <span class="normal-case font-medium text-slate-400">(optional)</span></label>
+                <input type="number" min="2" name="bulk_pack_qty" id="bulk_pack_qty" value="{{ old('bulk_pack_qty') }}" placeholder="e.g. 12 (leave empty = sold by piece only)"
+                       class="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-pharma-accent focus:bg-white @error('bulk_pack_qty') border-red-500 @enderror">
+                <p class="text-[11px] text-slate-400 mt-1">For Home Care items: customers can order single pieces or a bulk pack of this size at the same per-piece price.</p>
+                @error('bulk_pack_qty') <p class="text-xs text-red-500 mt-1 font-semibold">{{ $message }}</p> @enderror
+            </div>
+
             <!-- Active Toggle -->
             <div class="flex items-center">
                 <input type="checkbox" name="is_active" id="is_active" value="1" checked

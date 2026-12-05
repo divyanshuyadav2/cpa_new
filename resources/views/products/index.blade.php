@@ -1,7 +1,7 @@
 @extends('layouts.app')
 
 @section('title', 'Wholesale Medicines Catalog – Search by Name or Salt | ' . setting('company_name', 'Chitranshu Pharmaceuticals Agency'))
-@if(request()->hasAny(['search', 'company_id', 'division_id', 'page']))
+@if(request()->hasAny(['search', 'company_id', 'division_id', 'type', 'page']))
     @section('robots', 'noindex, follow')
 @endif
 
@@ -43,6 +43,18 @@
                                 <span>Search</span>
                             </button>
                         </div>
+                    </div>
+
+                    <!-- Shop By Type -->
+                    <div class="mb-6">
+                        <label for="type" class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Shop By</label>
+                        <select name="type" id="type" onchange="document.getElementById('filter-form').submit()"
+                                class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-pharma-accent focus:bg-white transition">
+                            <option value="">All Products</option>
+                            <option value="open" {{ request('type') === 'open' ? 'selected' : '' }}>Wellness &amp; Home Care (open to everyone)</option>
+                            <option value="home_care" {{ request('type') === 'home_care' ? 'selected' : '' }}>Home Care (cleaners, hand wash, detergent)</option>
+                            <option value="rx" {{ request('type') === 'rx' ? 'selected' : '' }}>Prescription Medicines (licensed pharmacies)</option>
+                        </select>
                     </div>
 
                     <!-- Company Filter -->
